@@ -40,6 +40,37 @@ import { listInteractiveItem } from '../../DesignSystemSpec/build/components/lis
 import { switchTokens } from '../../DesignSystemSpec/build/components/switch';
 import { tabs as tabsTokens } from '../../DesignSystemSpec/build/components/tabs';
 
+// ── The FROZEN descriptor contract (decision 65 · 65.3 · 65.6 · Guard F) ──
+// The cross-repo authoring language the generic factory consumes: the
+// composition schema (the five disjoint namespaces · 65.3 §6), the palette
+// mapping ({variant|chrome} → {bg·fg·fgMuted·pressedBg} as TokenPath data ·
+// build/palette.ts), and the three per-component descriptors (PURE DATA ·
+// no theme thunk · 65.3 §7). The snapshot is refreshed to current nuri main;
+// these are NEW in this refresh (the 2026-06-02 snapshot predated descriptors).
+import { palette } from '../../DesignSystemSpec/build/palette';
+import { compositionButtonDescriptor } from '../../DesignSystemSpec/build/descriptors/composition-button';
+import { iconAvatarDescriptor } from '../../DesignSystemSpec/build/descriptors/icon-avatar';
+import { topbarDescriptor } from '../../DesignSystemSpec/build/descriptors/topbar';
+import type {
+  SizeLeaf,
+  RadiusLeaf,
+  StackNS,
+  BoxNS,
+  TypographyNS,
+  PaletteVariant,
+  PaletteChrome,
+  PaletteNS,
+  InteractiveNS,
+  NS,
+  Part,
+  El,
+  PartAnatomy,
+  PartMap,
+  Axes,
+  Variants,
+  Descriptor,
+} from '../../DesignSystemSpec/build/descriptors/schema';
+
 export {
   chrome,
   accentTokens,
@@ -56,6 +87,35 @@ export {
   listInteractiveItem,
   switchTokens,
   tabsTokens,
+  // descriptor contract
+  palette,
+  compositionButtonDescriptor,
+  iconAvatarDescriptor,
+  topbarDescriptor,
 };
 
 export type { Accent, Theme, TypeSize, TypeWeight, TypeStep, TokenPath, IconName, IconWeight };
+
+// The frozen descriptor schema types (decision 65.6 · Guard F). `SpaceLeaf`
+// and `TypeKey` are intentionally NOT re-exported here — `theme.tsx` already
+// owns those names in the public barrel (structurally identical aliases);
+// the factory imports them from `theme` to avoid an `export *` name clash.
+export type {
+  SizeLeaf,
+  RadiusLeaf,
+  StackNS,
+  BoxNS,
+  TypographyNS,
+  PaletteVariant,
+  PaletteChrome,
+  PaletteNS,
+  InteractiveNS,
+  NS,
+  Part,
+  El,
+  PartAnatomy,
+  PartMap,
+  Axes,
+  Variants,
+  Descriptor,
+};
