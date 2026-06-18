@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`render-smoke — all three descriptors mount headless FactoryButton — interactive (Pressable) · label part 1`] = `
+exports[`render-smoke — the ergonomic components mount headless Button — typed named props · interactive (Pressable) · label children 1`] = `
 <View
   accessibilityRole="button"
   accessibilityState={
@@ -65,7 +65,7 @@ exports[`render-smoke — all three descriptors mount headless FactoryButton —
 </View>
 `;
 
-exports[`render-smoke — all three descriptors mount headless FactoryIconAvatar — static (View) · glyph inherits the scope fg 1`] = `
+exports[`render-smoke — the ergonomic components mount headless IconAvatar — static (View) · glyph children inherit the scope fg 1`] = `
 <View
   style={
     {
@@ -84,7 +84,7 @@ exports[`render-smoke — all three descriptors mount headless FactoryIconAvatar
 </View>
 `;
 
-exports[`render-smoke — all three descriptors mount headless FactoryTopbar — OPEN primitive · content pivot + positional leading 1`] = `
+exports[`render-smoke — the ergonomic components mount headless Topbar — OPEN primitive · title children → the content pivot · leading via content 1`] = `
 <View
   style={
     {
@@ -113,7 +113,7 @@ exports[`render-smoke — all three descriptors mount headless FactoryTopbar —
     }
   >
     <Text>
-      Title
+      My Vault
     </Text>
   </View>
 </View>

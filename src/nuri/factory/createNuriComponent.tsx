@@ -2,10 +2,19 @@
  * NURI · FACTORY · createNuriComponent (the generic RN factory)
  * ──────────────────────────────────────────────────────────────────
  * ONE factory, schema-driven (decision 65 · 65.5 "X-wired" — the RN proof
- * lives HERE now). Given a frozen descriptor it returns an RN component that
+ * lives HERE). Given a frozen descriptor it returns an RN component that
  * walks the anatomy and renders each part as its `el`, applying the resolved
  * namespace styles (resolve.ts). NO per-component code — the same function
  * builds Button, IconAvatar and Topbar (genericity).
+ *
+ * THE 1:1 CONSUMER API (R1.5 · "what Nuri IS #4"). The descriptor's typed
+ * axes A become NAMED props, so the RN call site mirrors the web element:
+ *     <Button variant="solid" size="md" accent="lilac" onPress={…}>Buy</Button>
+ *         ≅  <nuri-button variant="solid" size="md" accent="lilac">Buy</nuri-button>
+ * `children` routes to the descriptor's PRIMARY content part (the lone
+ * non-root part · Button→label · IconAvatar→icon · Topbar→the content pivot);
+ * `content={{}}` is the escape hatch for multi-part content. ALL of this is
+ * DERIVED from `descriptor.variants` + the anatomy — zero per-component code.
  *
  * The data/behaviour split (decision 65):
  *   · DATA (descriptor)   → structure + the five-namespace composition.
@@ -15,9 +24,8 @@
  *     `interactive` opt-in (65.4) says WHICH effects; this file does HOW.
  *
  * Foreground (§12): a `palette` node PROVIDES its resolved fg; descendant
- * text/icon parts INHERIT it (threaded down the render, never re-passed as
- * descriptor data). Also published via NuriSurfaceContext so propless runtime
- * children placed in an OPEN primitive's slot inherit it too.
+ * text/icon parts INHERIT it (threaded down the render). Also published via
+ * NuriSurfaceContext so a propless runtime child (a Topbar title) inherits it.
  * ══════════════════════════════════════════════════════════════════ */
 
 import * as React from 'react';
@@ -26,11 +34,7 @@ import type { Accent, Descriptor, Axes, Part } from '../contract';
 import { typeStyle, useNuriTheme } from '../theme';
 import { buildNuriTheme } from './theme';
 import type { NuriTheme } from './theme';
-import {
-  resolveAnatomy,
-  flattenPart,
-  assertNever,
-} from './resolve';
+import { resolveAnatomy, flattenPart, assertNever } from './resolve';
 import type { AnatomyNode, Selection } from './resolve';
 
 // §12 surface context — the resolved foreground a surface provides to propless
@@ -38,22 +42,22 @@ import type { AnatomyNode, Selection } from './resolve';
 // named-theme switch (resolver-model §12).
 export const NuriSurfaceContext = React.createContext<{ foreground?: string }>({});
 
-export type NuriComponentProps = {
-  // the selected axis values, e.g. { variant: 'solid', size: 'md' }
-  variants?: Selection;
-  // Tier-2 self-scope — wins over ambient accent (decision 27/62 · F-SCOPE-2)
+// The non-axis props every factory component shares.
+export type NuriBaseProps = {
+  // Tier-2 self-scope — wins over ambient accent (decision 27/62 · F-SCOPE-2).
   accent?: Accent;
   disabled?: boolean;
   onPress?: () => void;
-  // per-part content: a label STRING (text part), an icon ELEMENT (icon part),
-  // or the children of a view part (e.g. the Topbar content-pivot).
-  content?: Partial<Record<Part, React.ReactNode>>;
-  // positional children for an OPEN primitive's host slot (the author places
-  // leading/trailing around the pivot · decision 64).
+  // routed to the PRIMARY content part (string label · icon element · pivot).
   children?: React.ReactNode;
+  // escape hatch — explicit per-part content (multi-part / open host slot).
+  content?: Partial<Record<Part, React.ReactNode>>;
   // a11y accessible name for icon-only / interactive controls (F-ARIA-LABEL-1).
   accessibilityLabel?: string;
 };
+
+// The descriptor's axes A, spread as typed optional NAMED props.
+export type NuriComponentProps<A extends Axes> = { [K in keyof A]?: A[K] } & NuriBaseProps;
 
 type RenderCtx<A extends Axes> = {
   descriptor: Descriptor<A>;
@@ -63,7 +67,6 @@ type RenderCtx<A extends Axes> = {
   disabled: boolean;
   onPress?: () => void;
   content: Partial<Record<Part, React.ReactNode>>;
-  openChildren?: React.ReactNode;
   accessibilityLabel?: string;
 };
 
@@ -81,16 +84,13 @@ function renderPart<A extends Axes>(
   switch (node.el) {
     case 'view': {
       const childEls = node.children.map((child) => renderPart(child, ctx, fg));
-      const isRoot = node.name === 'root';
-      // Keyed children: the part elements are keyed by name; the part's own
-      // content + an open primitive's positional slot get stable keys too.
+      // Keyed children: part elements are keyed by name; the part's own content
+      // (its escape-hatch / pivot children) gets a stable key too.
       const ownContent = ctx.content[node.name];
       const kids: React.ReactNode[] = [];
       if (ownContent != null) kids.push(<React.Fragment key="__content">{ownContent}</React.Fragment>);
-      if (isRoot && node.open && ctx.openChildren != null) {
-        kids.push(<React.Fragment key="__open">{ctx.openChildren}</React.Fragment>);
-      }
       kids.push(...childEls);
+
       // §12 — publish the surface fg to propless runtime descendants.
       const body =
         flat.node.fg !== undefined ? (
@@ -157,27 +157,51 @@ function renderPart<A extends Axes>(
   }
 }
 
-// createNuriComponent · descriptor → a generic RN component. The SAME function
-// for all three frozen descriptors (no per-component branching).
+// createNuriComponent · descriptor → a generic, ERGONOMICALLY-TYPED RN
+// component. The SAME function for all three frozen descriptors (no
+// per-component branching); the typed named-prop surface is derived from A.
 export function createNuriComponent<A extends Axes>(
   descriptor: Descriptor<A>,
   displayName = 'NuriComponent',
-): React.FC<NuriComponentProps> {
+): React.FC<NuriComponentProps<A>> {
   const anatomy = resolveAnatomy(descriptor);
+  const axisNames: string[] = descriptor.variants ? Object.keys(descriptor.variants) : [];
 
-  const Component: React.FC<NuriComponentProps> = ({
-    variants = {},
-    accent: accentProp,
-    disabled = false,
-    onPress,
-    content = {},
-    children,
-    accessibilityLabel,
-  }) => {
+  // Per-axis fallback = the descriptor's FIRST value for that axis. The frozen
+  // descriptor carries NO default (the web binding-level default — Button=soft
+  // — is not in the contract · surfaced as a finding), so the factory falls
+  // back generically rather than inventing per-component knowledge.
+  const defaultByAxis: Record<string, string> = {};
+  if (descriptor.variants) {
+    const variants = descriptor.variants as Record<string, Record<string, unknown>>;
+    for (const axis of axisNames) defaultByAxis[axis] = Object.keys(variants[axis])[0];
+  }
+
+  // The lone non-root part receives `children`. Ambiguous (≠1 child) → the
+  // consumer must use `content` (none of the three frozen descriptors are).
+  const primaryPart: Part | undefined =
+    anatomy.children.length === 1 ? anatomy.children[0].name : undefined;
+
+  const Component: React.FC<NuriComponentProps<A>> = (props) => {
+    const base = props as NuriBaseProps;
+    const axisBag = props as Record<string, unknown>;
     const { mode, accent: ambientAccent } = useNuriTheme();
-    const accent: Accent = accentProp ?? ambientAccent; // Tier-2 self-scope
+    const accent: Accent = base.accent ?? ambientAccent; // Tier-2 self-scope
     const theme = React.useMemo(() => buildNuriTheme(accent, mode), [accent, mode]);
     const ambient = React.useContext(NuriSurfaceContext);
+
+    // named axis props → the engine selection (first-value fallback when unset).
+    const selection: Selection = {};
+    for (const axis of axisNames) {
+      const provided = axisBag[axis];
+      selection[axis] = typeof provided === 'string' ? provided : defaultByAxis[axis];
+    }
+
+    // `children` → the primary content part (unless `content` set it).
+    const content: Partial<Record<Part, React.ReactNode>> = { ...base.content };
+    if (base.children !== undefined && primaryPart && content[primaryPart] === undefined) {
+      content[primaryPart] = base.children;
+    }
 
     return renderPart(
       anatomy,
@@ -185,12 +209,11 @@ export function createNuriComponent<A extends Axes>(
         descriptor,
         theme,
         mode,
-        selection: variants,
-        disabled,
-        onPress,
+        selection,
+        disabled: base.disabled ?? false,
+        onPress: base.onPress,
         content,
-        openChildren: children,
-        accessibilityLabel,
+        accessibilityLabel: base.accessibilityLabel,
       },
       ambient.foreground,
     );

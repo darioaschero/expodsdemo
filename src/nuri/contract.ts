@@ -29,16 +29,12 @@ import type { TokenPath } from '../../DesignSystemSpec/build/token-paths';
 import { icons } from '../../DesignSystemSpec/build/icons';
 import type { IconName, IconWeight } from '../../DesignSystemSpec/build/icons';
 
-// Per-component specs (the literal numerics + TokenPath references the
-// pipeline emits · decision 34). Imported, never re-typed.
+// Per-component spec consumed by the factory: `button` carries the
+// interaction baseline numerics (pressScale/disabledOpacity) the factory
+// theme pins against (build/components/button.ts · decision 34). The other
+// per-component token files stay in build/ (the read-only snapshot) but are
+// no longer imported — the migration mirrors that read them are retired (R1.5).
 import { button } from '../../DesignSystemSpec/build/components/button';
-import { iconButton } from '../../DesignSystemSpec/build/components/icon-button';
-import { tabBar as tabBarTokens } from '../../DesignSystemSpec/build/components/tab-bar';
-import { list as listTokens } from '../../DesignSystemSpec/build/components/list';
-import { listItem } from '../../DesignSystemSpec/build/components/list-item';
-import { listInteractiveItem } from '../../DesignSystemSpec/build/components/list-interactive-item';
-import { switchTokens } from '../../DesignSystemSpec/build/components/switch';
-import { tabs as tabsTokens } from '../../DesignSystemSpec/build/components/tabs';
 
 // ── The FROZEN descriptor contract (decision 65 · 65.3 · 65.6 · Guard F) ──
 // The cross-repo authoring language the generic factory consumes: the
@@ -80,13 +76,6 @@ export {
   typeScale,
   icons,
   button,
-  iconButton,
-  tabBarTokens,
-  listTokens,
-  listItem,
-  listInteractiveItem,
-  switchTokens,
-  tabsTokens,
   // descriptor contract
   palette,
   compositionButtonDescriptor,
