@@ -1,22 +1,22 @@
 /* ══════════════════════════════════════════════════════════════════
- * NURI · FACTORY · RENDER SMOKE (react-test-renderer · headless · R1)
+ * NURI · FACTORY · RENDER SMOKE (react-test-renderer · headless · R1/R1.5)
  * ──────────────────────────────────────────────────────────────────
- * Mount each of the three frozen descriptors through the SAME factory →
- * no-throw + a committed snapshot of the rendered tree. Proves the
- * contract is consumable end-to-end on RN (decision 65.5 · X-wired).
+ * Mount each of the three frozen descriptors through the SAME factory, via
+ * the ERGONOMIC 1:1 API (typed named props + children) → no-throw + a
+ * committed snapshot of the rendered tree. The ongoing consumability guard
+ * (decision 65.5 · X-wired) now that the hand-written mirrors are retired.
  *
  * The factory is glyph-AGNOSTIC: for the icon part it injects the scope
  * foreground as `color` into the provided element. We use a stand-in glyph
- * to test that injection in ISOLATION (the real react-native-svg Icon is the
- * consumer's, exercised by the app · MyVault) — keeping the smoke about the
- * factory, not the SVG renderer.
+ * to test that injection in ISOLATION (the real glyph renderer is the
+ * consumer's — see the demo screen) — keeping the smoke about the factory.
  * ══════════════════════════════════════════════════════════════════ */
 
 import * as React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { Text, View } from 'react-native';
 import { NuriThemeProvider } from '../../theme';
-import { FactoryButton, FactoryIconAvatar, FactoryTopbar } from '../index';
+import { Button, IconAvatar, Topbar } from '../index';
 
 const TestGlyph: React.FC<{ color?: string }> = ({ color }) => (
   <View accessibilityLabel={`glyph:${color ?? 'none'}`} />
@@ -30,25 +30,25 @@ function render(node: React.ReactElement): TestRenderer.ReactTestRenderer {
   return tr;
 }
 
-describe('render-smoke — all three descriptors mount headless', () => {
-  test('FactoryButton — interactive (Pressable) · label part', () => {
+describe('render-smoke — the ergonomic components mount headless', () => {
+  test('Button — typed named props · interactive (Pressable) · label children', () => {
     const tr = render(
       <NuriThemeProvider>
-        <FactoryButton
-          variants={{ variant: 'solid', size: 'md' }}
-          content={{ label: 'Buy Bitcoin' }}
-          onPress={() => undefined}
-        />
+        <Button variant="solid" size="md" onPress={() => undefined}>
+          Buy Bitcoin
+        </Button>
       </NuriThemeProvider>,
     );
     expect(tr.toJSON()).toBeTruthy();
     expect(tr.toJSON()).toMatchSnapshot();
   });
 
-  test('FactoryIconAvatar — static (View) · glyph inherits the scope fg', () => {
+  test('IconAvatar — static (View) · glyph children inherit the scope fg', () => {
     const tr = render(
       <NuriThemeProvider>
-        <FactoryIconAvatar variants={{ variant: 'soft' }} content={{ icon: <TestGlyph /> }} />
+        <IconAvatar variant="soft">
+          <TestGlyph />
+        </IconAvatar>
       </NuriThemeProvider>,
     );
     // soft → surface.soft.fg = chrome.light.textPrimary (#222013): colour-by-scope
@@ -57,29 +57,28 @@ describe('render-smoke — all three descriptors mount headless', () => {
     expect(tr.toJSON()).toMatchSnapshot();
   });
 
-  test('FactoryTopbar — OPEN primitive · content pivot + positional leading', () => {
+  test('Topbar — OPEN primitive · title children → the content pivot · leading via content', () => {
     const tr = render(
       <NuriThemeProvider>
-        <FactoryTopbar variants={{ center: 'true' }} content={{ content: <Text>Title</Text> }}>
-          <View accessibilityLabel="leading" />
-        </FactoryTopbar>
+        <Topbar center="true" content={{ root: <View accessibilityLabel="leading" /> }}>
+          <Text>My Vault</Text>
+        </Topbar>
       </NuriThemeProvider>,
     );
     expect(tr.toJSON()).toBeTruthy();
     expect(tr.toJSON()).toMatchSnapshot();
   });
 
-  test('IconAvatar accent self-scope (Tier-2) overrides ambient (F-SCOPE-2)', () => {
-    // solid under neutral/light self-scope → surface.solid.bg = #12110b (the
-    // black solid · the same self-scope positive control the spec validates).
+  test('accent self-scope (Tier-2) overrides ambient (F-SCOPE-2)', () => {
+    // solid under a neutral self-scope inside a lilac ambient → the black solid
+    // (#12110b) proves the prop won over the lilac context.
     const tr = render(
       <NuriThemeProvider mode="light" accent="lilac">
-        <FactoryIconAvatar variants={{ variant: 'solid' }} accent="neutral" content={{ icon: <TestGlyph /> }} />
+        <IconAvatar variant="solid" accent="neutral">
+          <TestGlyph />
+        </IconAvatar>
       </NuriThemeProvider>,
     );
-    const root = tr.toJSON();
-    expect(root).toBeTruthy();
-    // the resolved black solid proves the prop won over the lilac ambient.
-    expect(JSON.stringify(root)).toContain('#12110b');
+    expect(JSON.stringify(tr.toJSON())).toContain('#12110b');
   });
 });

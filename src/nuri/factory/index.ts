@@ -35,7 +35,7 @@ export type {
 } from './resolve';
 
 export { createNuriComponent, NuriSurfaceContext } from './createNuriComponent';
-export type { NuriComponentProps } from './createNuriComponent';
+export type { NuriComponentProps, NuriBaseProps } from './createNuriComponent';
 
 import { createNuriComponent } from './createNuriComponent';
 import {
@@ -44,7 +44,13 @@ import {
   topbarDescriptor,
 } from '../contract';
 
-// The three frozen descriptors, each through the SAME factory.
-export const FactoryButton = createNuriComponent(compositionButtonDescriptor, 'FactoryButton');
-export const FactoryIconAvatar = createNuriComponent(iconAvatarDescriptor, 'FactoryIconAvatar');
-export const FactoryTopbar = createNuriComponent(topbarDescriptor, 'FactoryTopbar');
+// The three frozen descriptors, each through the SAME factory — the ergonomic,
+// 1:1-with-web components the RN team consumes (typed named props derived from
+// each descriptor's axes; zero per-component code). These ARE the public Nuri
+// RN components now (the hand-written migration mirrors are retired · R1.5).
+//   <Button variant="solid" size="md" accent="lilac" onPress={…}>Buy</Button>
+//   <IconAvatar variant="soft"><Glyph/></IconAvatar>
+//   <Topbar center="true"><Title/></Topbar>
+export const Button = createNuriComponent(compositionButtonDescriptor, 'Button');
+export const IconAvatar = createNuriComponent(iconAvatarDescriptor, 'IconAvatar');
+export const Topbar = createNuriComponent(topbarDescriptor, 'Topbar');
